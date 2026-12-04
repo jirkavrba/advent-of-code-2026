@@ -8,7 +8,7 @@ defmodule AdventOfCode.Day01Test do
   test "day 1, part 1, sample input" do
     result =
       @day
-      |> AdventOfCode.load_input(true)
+      |> AdventOfCode.load_input("_sample")
       |> Day01.part_1()
 
     assert result == 186_276
@@ -26,7 +26,7 @@ defmodule AdventOfCode.Day01Test do
   test "day 1, part 2, sample input" do
     result =
       @day
-      |> AdventOfCode.load_input(true)
+      |> AdventOfCode.load_input("_sample")
       |> Day01.part_2()
 
     assert result == 193_050
