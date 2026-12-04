@@ -58,4 +58,40 @@ defmodule AdventOfCode.Day03Test do
 
     assert result == 331
   end
+
+  test "day 3, part 2, sample input 6" do
+    result =
+      @day
+      |> AdventOfCode.load_input("_sample_6")
+      |> Day03.part_2()
+
+    assert result == 6
+  end
+
+  test "day 3, part 2, sample input 7" do
+    result =
+      @day
+      |> AdventOfCode.load_input("_sample_7")
+      |> Day03.part_2()
+
+    assert result == 5
+  end
+
+  test "day 3, part 2, sample input 8" do
+    result =
+      @day
+      |> AdventOfCode.load_input("_sample_8")
+      |> Day03.part_2()
+
+    assert result == 196
+  end
+
+  test "day 3, part 2, actual input" do
+    result =
+      @day
+      |> AdventOfCode.load_input()
+      |> Day03.part_2()
+
+    assert result == 1369
+  end
 end
