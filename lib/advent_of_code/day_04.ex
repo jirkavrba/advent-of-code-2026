@@ -3,6 +3,12 @@ defmodule AdventOfCode.Day04 do
     inputs |> Enum.sum_by(&count_min_instructions/1)
   end
 
+  def part_2(inputs) when is_list(inputs) do
+    inputs
+    |> Enum.join("")
+    |> count_min_instructions()
+  end
+
   defp count_min_instructions(barcode) when is_binary(barcode) do
     max_length = String.length(barcode)
     barcode_symbols = String.graphemes(barcode)

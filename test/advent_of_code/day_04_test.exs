@@ -8,7 +8,7 @@ defmodule AdventOfCode.Day04Test do
   test "day 4, part 1, sample input" do
     result =
       @day
-      |> AdventOfCode.load_input("_sample")
+      |> AdventOfCode.load_input("_sample_1")
       |> Day04.part_1()
 
     assert result == 16
@@ -21,5 +21,23 @@ defmodule AdventOfCode.Day04Test do
       |> Day04.part_1()
 
     assert result == 7920
+  end
+
+  test "day 4, part 2, sample input" do
+    result =
+      @day
+      |> AdventOfCode.load_input("_sample_2")
+      |> Day04.part_2()
+
+    assert result == 16
+  end
+
+  test "day 4, part 2, actual input" do
+    result =
+      @day
+      |> AdventOfCode.load_input()
+      |> Day04.part_2()
+
+    assert result == 1912
   end
 end
