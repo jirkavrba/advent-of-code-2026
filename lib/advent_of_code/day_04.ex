@@ -10,30 +10,24 @@ defmodule AdventOfCode.Day04 do
   end
 
   defp count_min_instructions(barcode) when is_binary(barcode) do
-    max_length = String.length(barcode)
-    barcode_symbols = String.graphemes(barcode)
+    max_length = byte_size(barcode)
 
-    Enum.find(1..max_length, max_length, fn count -> can_be_printed(barcode_symbols, count) end)
+    Enum.find(1..max_length//1, max_length, fn count ->
+      can_be_printed?(barcode, max_length, count)
+    end)
   end
 
-  defp can_be_printed(barcode_symbols, instructions_count) when is_list(barcode_symbols) and is_integer(instructions_count) do
-    barcode_length = Enum.count(barcode_symbols)
+  defp can_be_printed?(barcode, barcode_length, instructions_count) do
+    offsets = 0..(instructions_count - 1)
 
-    can_be_printed =
-      Enum.all?(0..(instructions_count - 1), fn start ->
-        different_symbols =
-          start..(barcode_length - 1)//instructions_count
-          |> Enum.map(fn index -> Enum.at(barcode_symbols, index) end)
-          |> Enum.reject(fn
-            "?" -> true
-            nil -> true
-            _ -> false
-          end)
-          |> MapSet.new()
+    Enum.all?(offsets, fn start ->
+      different_symbols =
+        start..(barcode_length - 1)//instructions_count
+        |> Enum.map(fn index -> :binary.at(barcode, index) end)
+        |> Enum.reject(fn symbol -> symbol == ?? end)
+        |> MapSet.new()
 
-        MapSet.size(different_symbols) <= 1
-      end)
-
-    can_be_printed
+      MapSet.size(different_symbols) <= 1
+    end)
   end
 end
