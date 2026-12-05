@@ -29,11 +29,13 @@ defmodule AdventOfCode.Day05 do
     explored =
       Enum.reduce(
         previously_seen,
-        previously_seen,
+        MapSet.new(),
         fn number, result -> MapSet.union(result, apply_all_buttons(number, buttons)) end
       )
 
-    if MapSet.equal?(explored, previously_seen),
+    fully_explored = MapSet.size(explored) == MapSet.size(previously_seen)
+
+    if fully_explored,
       do: previously_seen,
       else: explore_all_numbers(buttons, explored)
   end
