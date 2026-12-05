@@ -1,12 +1,7 @@
 defmodule AdventOfCode.Day05 do
   def part_1([input]) when is_binary(input) do
-    buttons =
-      input
-      |> String.trim()
-      |> String.split(" ")
-      |> Enum.map(&parse_button/1)
-
-    buttons
+    input
+    |> parse_buttons()
     |> permutations(3)
     |> Enum.map(fn buttons -> evaluate(buttons) end)
     |> Enum.uniq()
@@ -23,7 +18,41 @@ defmodule AdventOfCode.Day05 do
     Enum.reduce(buttons, 0, fn button, state -> apply_button(state, button) end)
   end
 
+  def part_2([input]) when is_binary(input) do
+    input
+    |> parse_buttons()
+    |> explore_all_numbers()
+    |> Enum.sum()
+  end
+
+  defp explore_all_numbers(buttons, previously_seen \\ MapSet.new([0])) do
+    explored =
+      Enum.reduce(
+        previously_seen,
+        previously_seen,
+        fn number, result -> MapSet.union(result, apply_all_buttons(number, buttons)) end
+      )
+
+    if MapSet.equal?(explored, previously_seen),
+      do: previously_seen,
+      else: explore_all_numbers(buttons, explored)
+  end
+
+  defp apply_all_buttons(state, buttons) do
+    buttons
+    |> Enum.map(fn button -> apply_button(state, button) end)
+    |> Enum.filter(fn result -> result <= 9999 end)
+    |> MapSet.new()
+  end
+
   defguardp is_digit(input) when input in ?0..?9
+
+  defp parse_buttons(input) when is_binary(input) do
+    input
+    |> String.trim()
+    |> String.split(" ")
+    |> Enum.map(&parse_button/1)
+  end
 
   defp parse_button("[oct]"), do: :octal
   defp parse_button("[bksp]"), do: :backspace
