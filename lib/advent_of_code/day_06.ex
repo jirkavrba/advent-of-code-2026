@@ -5,13 +5,21 @@ defmodule AdventOfCode.Day06 do
     |> find_center()
   end
 
+  def part_2(input, target, anchors) when is_list(input) and is_integer(target) and is_map(anchors) do
+    input
+    |> build_graph()
+    |> find_tile_position(target, anchors)
+  end
+
   defp build_graph(input) when is_list(input) do
     input
     |> Enum.flat_map(fn line ->
       [from, targets] = String.split(line, "-")
+      from = String.to_integer(from)
 
       targets
       |> String.split(",")
+      |> Enum.map(&String.to_integer/1)
       |> Enum.flat_map(fn to -> [{from, to}, {to, from}] end)
     end)
     |> Enum.group_by(fn {from, _to} -> from end, fn {_from, to} -> to end)
@@ -41,9 +49,11 @@ defmodule AdventOfCode.Day06 do
       filtered_graph
       |> Map.keys()
       |> List.first()
-      |> String.to_integer()
     else
       find_center(filtered_graph)
     end
+  end
+
+  defp find_tile_position(graph, target, anchors) when is_map(graph) and is_integer(target) and is_map(anchors) do
   end
 end

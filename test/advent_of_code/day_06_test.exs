@@ -22,4 +22,24 @@ defmodule AdventOfCode.Day06Test do
 
     assert result == 1591
   end
+
+  test "Day 6, part 2, sample input" do
+    target = 7
+
+    anchors = %{
+      1 => {11, 20},
+      2 => {10, 22},
+      3 => {12, 20}
+    }
+
+    result =
+      @day
+      |> AdventOfCode.load_input("_sample")
+      |> Day06.part_2(target, anchors)
+
+    assert result == {12, 22}
+  end
+
+  test "Day 6, part 2, actual input" do
+  end
 end
