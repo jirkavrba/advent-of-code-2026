@@ -41,5 +41,19 @@ defmodule AdventOfCode.Day06Test do
   end
 
   test "Day 6, part 2, actual input" do
+    target = 2026
+
+    anchors = %{
+      1 => {47, 30},
+      2 => {29, 59},
+      3 => {56, 35}
+    }
+
+    result =
+      @day
+      |> AdventOfCode.load_input()
+      |> Day06.part_2(target, anchors)
+
+    assert result == {43, 53}
   end
 end
