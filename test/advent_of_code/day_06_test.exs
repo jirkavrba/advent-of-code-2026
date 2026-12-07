@@ -8,7 +8,7 @@ defmodule AdventOfCode.Day06Test do
   test "Day 6, part 1, sample input" do
     result =
       @day
-      |> AdventOfCode.load_input("_sample")
+      |> AdventOfCode.load_input("_sample_1")
       |> Day06.part_1()
 
     assert result == 6
@@ -23,7 +23,7 @@ defmodule AdventOfCode.Day06Test do
     assert result == 1591
   end
 
-  test "Day 6, part 2, sample input" do
+  test "Day 6, part 2, sample input 1" do
     target = 7
 
     anchors = %{
@@ -34,10 +34,27 @@ defmodule AdventOfCode.Day06Test do
 
     result =
       @day
-      |> AdventOfCode.load_input("_sample")
+      |> AdventOfCode.load_input("_sample_1")
       |> Day06.part_2(target, anchors)
 
     assert result == {12, 22}
+  end
+
+  test "Day 6, part 2, sample input 2" do
+    target = 2026
+
+    anchors = %{
+      1 => {47, 30},
+      2 => {29, 59},
+      3 => {56, 35}
+    }
+
+    result =
+      @day
+      |> AdventOfCode.load_input("_sample_2")
+      |> Day06.part_2(target, anchors)
+
+    assert result == {36, 52}
   end
 
   test "Day 6, part 2, actual input" do
