@@ -1,1 +1,2 @@
-*.smt2 linguist-vendored
+*.smt2 linguist-vendored linguist-generated linguist-detectable=false
+priv/** linguist-vendored
