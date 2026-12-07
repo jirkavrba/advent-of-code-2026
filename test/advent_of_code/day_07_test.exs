@@ -22,4 +22,13 @@ defmodule AdventOfCode.Day07Test do
 
     assert result == {17193, 13857}
   end
+
+  test "Day 7, part 2, actual input" do
+    result =
+      @day
+      |> AdventOfCode.load_input()
+      |> Day07.part_2()
+
+    assert result == {10066, 19624}
+  end
 end
