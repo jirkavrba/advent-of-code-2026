@@ -110,8 +110,8 @@ defmodule AdventOfCode.Day07 do
     {a_x, a_y} = do_resolve(instructions, instructions[a])
     {b_x, b_y} = do_resolve(instructions, instructions[b])
 
-    x = (a_x + b_x) / 2
-    y = (a_y + b_y) / 2
+    x = div(a_x + b_x, 2)
+    y = div(a_y + b_y, 2)
 
     {x, y}
   end
