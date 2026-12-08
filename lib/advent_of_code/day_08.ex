@@ -1,32 +1,39 @@
 defmodule AdventOfCode.Day08 do
-  def part_1([
-        "Seed: " <> seed,
-        "Password start: " <> start_input,
-        "Password length: " <> length_input
-      ]) do
-    start = String.to_integer(start_input)
-    length = String.to_integer(length_input)
+  def part_1(input) when is_list(input), do: solve(input)
+  def part_2(input) when is_list(input), do: solve(input, 100_000_000_000_000)
 
-    seed
-    |> expand_password(start + length)
-    |> String.slice(start - 1, length)
+  defp solve(
+         [
+           "Seed: " <> seed,
+           "Password start: " <> start_input,
+           "Password length: " <> length_input
+         ],
+         start_offset \\ 0
+       )
+       when is_integer(start_offset) do
+    start = String.to_integer(start_input) + start_offset
+    length = String.to_integer(length_input)
+    indexes = start..(start + length - 1)//1
+
+    indexes
+    |> Enum.map(fn index -> find_char_at(seed, index) end)
+    |> Enum.join("")
   end
 
-  # I have a feeling, that this won't be enough for part_2 :)
-  defp expand_password(password, length, block_start \\ 0, block_length \\ 1)
-       when is_binary(password) and
-              is_integer(length) and
-              is_integer(block_start) and
-              is_integer(block_length) do
-    expansion =
-      password
-      |> String.slice(block_start, block_length)
-      |> String.reverse()
+  defp find_char_at(seed, index) when is_binary(seed) and is_integer(index) do
+    mapped_index = map_seed_index(index, String.length(seed))
+    String.at(seed, mapped_index)
+  end
 
-    expanded_password = password <> expansion
+  defp map_seed_index(index, seed_length) when is_integer(index) and is_integer(seed_length) do
+    if index <= seed_length,
+      do: index - 1,
+      else: map_seed_index(reduce_offset(index - seed_length, 1), seed_length)
+  end
 
-    if String.length(expanded_password) >= length,
-      do: expanded_password,
-      else: expand_password(expanded_password, length, block_start + 1, block_length + 1)
+  defp reduce_offset(offset, block_size) when is_integer(offset) and is_integer(block_size) do
+    if offset <= block_size,
+      do: 2 * block_size - offset,
+      else: reduce_offset(offset - block_size, block_size + 1)
   end
 end

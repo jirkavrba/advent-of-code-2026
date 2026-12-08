@@ -22,4 +22,22 @@ defmodule AdventOfCode.Day08Test do
 
     assert result == "wdkcfnrkwdfnrjcr"
   end
+
+  test "Day 8, part 2, sample input" do
+    result =
+      @day
+      |> AdventOfCode.load_input("_sample")
+      |> Day08.part_2()
+
+    assert result == "edebcaac"
+  end
+
+  test "Day 8, part 2, actual input" do
+    result =
+      @day
+      |> AdventOfCode.load_input()
+      |> Day08.part_2()
+
+    assert result == "ffckrjcwdrnrjcwd"
+  end
 end
