@@ -6,6 +6,15 @@ defmodule AdventOfCode.Day09 do
     |> count_printing_time()
   end
 
+  def part_2(input) when is_list(input) do
+    input
+    |> parse_grid()
+    |> restore_damaged_traces()
+    |> find_a_single_closed_loop()
+    |> print_grid()
+    |> count_printing_time()
+  end
+
   defp parse_grid(input) when is_list(input) do
     input
     |> Enum.with_index()
@@ -63,13 +72,8 @@ defmodule AdventOfCode.Day09 do
   defguardp unavailable_up?(up) when up in [nil, :obstruction, :horizontal, :left_up, :right_up]
   defguardp unavailable_down?(down) when down in [nil, :obstruction, :horizontal, :left_down, :right_down]
 
-  defp possible_trace_restorations(grid, {x, y}) when is_map(grid) do
-    left = Map.get(grid, {x - 1, y})
-    up = Map.get(grid, {x, y - 1})
-    down = Map.get(grid, {x, y + 1})
-    right = Map.get(grid, {x + 1, y})
-
-    case {left, up, down, right} do
+  defp possible_trace_restorations(grid, position) when is_map(grid) do
+    case neighbours(grid, position) do
       {l, _, _, r} when forced_left?(l) and forced_right?(r) -> :horizontal
       {_, u, d, _} when forced_up?(u) and forced_down?(d) -> :vertical
       {_, _, d, r} when forced_down?(d) and forced_right?(r) -> :right_down
@@ -86,6 +90,94 @@ defmodule AdventOfCode.Day09 do
     end
   end
 
+  defp neighbours(grid, {x, y}) do
+    vectors = [{-1, 0}, {0, -1}, {0, 1}, {1, 0}]
+
+    vectors
+    |> Enum.map(fn {dx, dy} -> {x + dx, y + dy} end)
+    |> Enum.map(fn position -> Map.get(grid, position) end)
+    |> List.to_tuple()
+  end
+
+  defp find_a_single_closed_loop(grid) when is_map(grid) do
+    grid
+    |> find_possible_restorations()
+    |> Enum.find(&is_single_loop?/1)
+  end
+
+  defp find_possible_restorations(grid) when is_map(grid) do
+    damaged_traces =
+      grid
+      |> Enum.filter(fn {_position, type} -> type == :damaged end)
+      |> Enum.map(fn {position, _type} -> position end)
+      |> Enum.sort_by(fn {x, y} -> {x, y} end)
+
+    restore_grid(grid, damaged_traces)
+  end
+
+  defp restore_grid(grid, []) when is_map(grid), do: [grid]
+
+  defp restore_grid(grid, [position | rest]) when is_map(grid) do
+    possible_types = [:vertical, :horizontal, :left_down, :left_up, :right_down, :right_up]
+
+    possible_types
+    |> Stream.filter(fn type -> can_be_placed?(grid, position, type) end)
+    |> Stream.flat_map(fn type ->
+      grid
+      |> Map.put(position, type)
+      |> restore_grid(rest)
+    end)
+  end
+
+  defp can_be_placed?(grid, position, type) do
+    {l, u, d, r} = neighbours(grid, position)
+
+    blocked? =
+      case type do
+        :horizontal -> unavailable_left?(l) or unavailable_right?(r) or forced_up?(u) or forced_down?(d)
+        :vertical -> unavailable_up?(u) or unavailable_down?(d) or forced_left?(l) or forced_right?(r)
+        :left_down -> unavailable_left?(l) or unavailable_down?(d) or forced_right?(r) or forced_up?(u)
+        :left_up -> unavailable_left?(l) or unavailable_up?(u) or forced_right?(r) or forced_down?(d)
+        :right_down -> unavailable_right?(r) or unavailable_down?(d) or forced_left?(l) or forced_up?(u)
+        :right_up -> unavailable_right?(r) or unavailable_up?(u) or forced_left?(l) or forced_down?(d)
+      end
+
+    not blocked?
+  end
+
+  defp is_single_loop?(grid) when is_map(grid) do
+    positions =
+      grid
+      |> Enum.filter(fn {_position, type} -> type != :obstruction end)
+      |> Enum.map(fn {position, _type} -> position end)
+
+    [start | _rest] = positions
+    [current | _rest] = next_position(grid, start, start)
+
+    loop_length(grid, start, current, start, 1) == length(positions)
+  end
+
+  defp loop_length(_grid, start, start, _previous, length), do: length
+
+  defp loop_length(grid, start, current, previous, length) when is_map(grid) do
+    [next] = next_position(grid, current, previous)
+    loop_length(grid, start, next, current, length + 1)
+  end
+
+  defp next_position(grid, {x, y} = position, previous) do
+    connections =
+      case Map.get(grid, position) do
+        :vertical -> [{x, y - 1}, {x, y + 1}]
+        :horizontal -> [{x - 1, y}, {x + 1, y}]
+        :left_down -> [{x - 1, y}, {x, y + 1}]
+        :left_up -> [{x - 1, y}, {x, y - 1}]
+        :right_down -> [{x + 1, y}, {x, y + 1}]
+        :right_up -> [{x + 1, y}, {x, y - 1}]
+      end
+
+    connections -- [previous]
+  end
+
   defp count_printing_time(grid) when is_map(grid) do
     Enum.sum_by(grid, fn
       {position, :vertical} -> 2 * position_factor(position)
@@ -100,5 +192,33 @@ defmodule AdventOfCode.Day09 do
 
   defp position_factor({x, y}) do
     1 + y + x * 1000
+  end
+
+  defp print_grid(grid) when is_map(grid) do
+    size =
+      grid
+      |> map_size()
+      |> :math.sqrt()
+      |> floor()
+
+    image =
+      Enum.map_join(0..(size - 1), "\n", fn y ->
+        Enum.map_join(0..(size - 1), "", fn x ->
+          case Map.get(grid, {x, y}) do
+            :left_up -> "╯"
+            :left_down -> "╮"
+            :right_down -> "╭"
+            :right_up -> "╰"
+            :horizontal -> "─"
+            :vertical -> "│"
+            :obstruction -> "#"
+            :damaged -> "✦"
+          end
+        end)
+      end)
+
+    IO.puts("\n" <> image)
+
+    grid
   end
 end
