@@ -68,7 +68,7 @@ defmodule AdventOfCode.Day09Test do
     assert result == 2_663_193
   end
 
-  @tag timeout: :infinity, disabled: true
+  @tag timeout: :infinity, skip: true
   test "Day 9, part 2, actual input" do
     result =
       @day

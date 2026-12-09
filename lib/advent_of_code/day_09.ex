@@ -6,12 +6,16 @@ defmodule AdventOfCode.Day09 do
     |> count_printing_time()
   end
 
-  def part_2(input) when is_list(input) do
+  def part_2(input, pretty? \\ false) when is_list(input) do
     input
     |> parse_grid()
     |> restore_damaged_traces()
     |> find_a_single_closed_loop()
-    |> print_grid()
+    |> then(fn grid ->
+      if pretty?,
+        do: print_grid(grid),
+        else: grid
+    end)
     |> count_printing_time()
   end
 
