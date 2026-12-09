@@ -53,66 +53,35 @@ defmodule AdventOfCode.Day09 do
     end
   end
 
-  @neighbours %{
-    up: {0, -1},
-    left: {-1, 0},
-    down: {0, 1},
-    right: {1, 0}
-  }
+  defguardp forced_left?(left) when left in [:horizontal, :right_down, :right_up]
+  defguardp forced_right?(right) when right in [:horizontal, :left_down, :left_up]
+  defguardp forced_up?(up) when up in [:vertical, :left_down, :right_down]
+  defguardp forced_down?(down) when down in [:vertical, :left_up, :right_up]
 
-  @connections %{
-    vertical: [:up, :down],
-    horizontal: [:left, :right],
-    right_down: [:right, :down],
-    right_up: [:right, :up],
-    left_down: [:left, :down],
-    left_up: [:left, :up]
-  }
-
-  @opposite %{
-    up: :down,
-    down: :up,
-    left: :right,
-    right: :left
-  }
+  defguardp unavailable_left?(left) when left in [nil, :obstruction, :vertical, :left_down, :left_up]
+  defguardp unavailable_right?(right) when right in [nil, :obstruction, :vertical, :right_down, :right_up]
+  defguardp unavailable_up?(up) when up in [nil, :obstruction, :horizontal, :left_up, :right_up]
+  defguardp unavailable_down?(down) when down in [nil, :obstruction, :horizontal, :left_down, :right_down]
 
   defp possible_trace_restorations(grid, {x, y}) when is_map(grid) do
-    neighbours =
-      @neighbours
-      |> Enum.map(fn {direction, {dx, dy}} -> {direction, Map.get(grid, {x + dx, y + dy})} end)
-      |> Enum.map(fn {direction, type} ->
-        availability =
-          case type do
-            nil ->
-              :unavailable
+    left = Map.get(grid, {x - 1, y})
+    up = Map.get(grid, {x, y - 1})
+    down = Map.get(grid, {x, y + 1})
+    right = Map.get(grid, {x + 1, y})
 
-            :obstruction ->
-              :unavailable
-
-            :damaged ->
-              :available
-
-            other ->
-              if @opposite[direction] in @connections[other],
-                do: :forced,
-                else: :unavailable
-          end
-
-        {direction, availability}
-      end)
-
-    candidates =
-      @connections
-      |> Enum.filter(fn {_shape, directions} ->
-        not_blocked? = Enum.all?(directions, fn direction -> neighbours[direction] != :unavailable end)
-        satisfies_forced_connections? = Enum.all?(neighbours, fn {direction, availability} -> availability != :forced or direction in directions end)
-
-        not_blocked? and satisfies_forced_connections?
-      end)
-      |> Enum.map(fn {shape, _directions} -> shape end)
-
-    case candidates do
-      [candidate] -> candidate
+    case {left, up, down, right} do
+      {l, _, _, r} when forced_left?(l) and forced_right?(r) -> :horizontal
+      {_, u, d, _} when forced_up?(u) and forced_down?(d) -> :vertical
+      {_, _, d, r} when forced_down?(d) and forced_right?(r) -> :right_down
+      {l, _, d, _} when forced_left?(l) and forced_down?(d) -> :left_down
+      {_, u, _, r} when forced_up?(u) and forced_right?(r) -> :right_up
+      {l, u, _, _} when forced_left?(l) and forced_up?(u) -> :left_up
+      {l, u, _, _} when unavailable_left?(l) and unavailable_up?(u) -> :right_down
+      {l, _, d, _} when unavailable_left?(l) and unavailable_down?(d) -> :right_up
+      {l, _, _, r} when unavailable_left?(l) and unavailable_right?(r) -> :vertical
+      {_, u, d, _} when unavailable_up?(u) and unavailable_down?(d) -> :horizontal
+      {_, u, _, r} when unavailable_up?(u) and unavailable_right?(r) -> :left_down
+      {_, _, d, r} when unavailable_down?(d) and unavailable_right?(r) -> :left_up
       _ -> nil
     end
   end
