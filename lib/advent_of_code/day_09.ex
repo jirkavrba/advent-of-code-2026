@@ -90,11 +90,16 @@ defmodule AdventOfCode.Day09 do
     end
   end
 
-  defp neighbours(grid, {x, y}) do
+  defp neighbour_positions({x, y}) do
     vectors = [{-1, 0}, {0, -1}, {0, 1}, {1, 0}]
 
     vectors
     |> Enum.map(fn {dx, dy} -> {x + dx, y + dy} end)
+  end
+
+  defp neighbours(grid, position) do
+    position
+    |> neighbour_positions()
     |> Enum.map(fn position -> Map.get(grid, position) end)
     |> List.to_tuple()
   end
@@ -115,18 +120,19 @@ defmodule AdventOfCode.Day09 do
     restore_grid(grid, damaged_traces)
   end
 
+  @possible_types [:vertical, :horizontal, :left_down, :left_up, :right_down, :right_up]
+
   defp restore_grid(grid, []) when is_map(grid), do: [grid]
 
   defp restore_grid(grid, [position | rest]) when is_map(grid) do
-    possible_types = [:vertical, :horizontal, :left_down, :left_up, :right_down, :right_up]
+    total_non_obstructions = Enum.count(grid, fn {_position, type} -> type != :obstruction end)
 
-    possible_types
+    @possible_types
     |> Stream.filter(fn type -> can_be_placed?(grid, position, type) end)
-    |> Stream.flat_map(fn type ->
-      grid
-      |> Map.put(position, type)
-      |> restore_grid(rest)
-    end)
+    |> Stream.map(fn type -> Map.put(grid, position, type) end)
+    |> Stream.reject(fn grid -> closes_smaller_loop?(grid, position, total_non_obstructions) end)
+    |> Stream.filter(fn grid -> is_possible_to_restore?(grid, position) end)
+    |> Stream.flat_map(fn grid -> restore_grid(grid, rest) end)
   end
 
   defp can_be_placed?(grid, position, type) do
@@ -145,6 +151,13 @@ defmodule AdventOfCode.Day09 do
     not blocked?
   end
 
+  defp is_possible_to_restore?(grid, position) when is_map(grid) do
+    position
+    |> neighbour_positions()
+    |> Enum.filter(fn position -> Map.get(grid, position) == :damaged end)
+    |> Enum.all?(fn position -> Enum.any?(@possible_types, fn type -> can_be_placed?(grid, position, type) end) end)
+  end
+
   defp is_single_loop?(grid) when is_map(grid) do
     positions =
       grid
@@ -157,11 +170,26 @@ defmodule AdventOfCode.Day09 do
     loop_length(grid, start, current, start, 1) == length(positions)
   end
 
+  defp closes_smaller_loop?(grid, start, total_non_obstructions) when is_map(grid) do
+    case next_position(grid, start, start) do
+      :reached_damaged ->
+        false
+
+      [current | _rest] ->
+        case loop_length(grid, start, current, start, 1) do
+          :open -> false
+          length -> length < total_non_obstructions
+        end
+    end
+  end
+
   defp loop_length(_grid, start, start, _previous, length), do: length
 
   defp loop_length(grid, start, current, previous, length) when is_map(grid) do
-    [next] = next_position(grid, current, previous)
-    loop_length(grid, start, next, current, length + 1)
+    case next_position(grid, current, previous) do
+      :reached_damaged -> :open
+      [next] -> loop_length(grid, start, next, current, length + 1)
+    end
   end
 
   defp next_position(grid, {x, y} = position, previous) do
@@ -173,9 +201,13 @@ defmodule AdventOfCode.Day09 do
         :left_up -> [{x - 1, y}, {x, y - 1}]
         :right_down -> [{x + 1, y}, {x, y + 1}]
         :right_up -> [{x + 1, y}, {x, y - 1}]
+        :damaged -> :reached_damaged
       end
 
-    connections -- [previous]
+    case connections do
+      :reached_damaged -> :reached_damaged
+      connections -> connections -- [previous]
+    end
   end
 
   defp count_printing_time(grid) when is_map(grid) do
