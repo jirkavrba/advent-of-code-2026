@@ -36,7 +36,7 @@ defmodule AdventOfCode.Day11 do
       |> Enum.flat_map(fn range -> find_valid_candidates(range, instruction) end)
       |> merge_ranges()
     end)
-    |> Enum.map(fn range -> Range.size(range) end)
+    |> Enum.map(&Range.size/1)
     |> Enum.sum()
   end
 
@@ -55,14 +55,14 @@ defmodule AdventOfCode.Day11 do
     clamp_interval(evaluated_candidate, taken_range) ++ clamp_interval(skipped_candidate, skipped_range)
   end
 
-  defp evaluate_range(%Range{first: first, last: last}, expression) do
+  defp evaluate_range(first..last//1, expression) do
     a = evaluate_instruction(first, expression)
     b = evaluate_instruction(last, expression)
 
     min(a, b)..max(a, b)
   end
 
-  defp clamp_interval(%Range{first: first, last: last}, %Range{first: limit_min, last: limit_max}) do
+  defp clamp_interval(first..last//1, limit_min..limit_max//1) do
     new_first = max(first, limit_min)
     new_last = min(last, limit_max)
 
@@ -96,10 +96,7 @@ defmodule AdventOfCode.Day11 do
   defp evaluate_instruction(acc, _expression, _unsatisfied_condition), do: acc
 
   defp parse_lines(lines) when is_list(lines) do
-    lines
-    |> Enum.map(fn line -> String.trim(line) end)
-    |> Enum.filter(fn line -> String.length(line) > 0 end)
-    |> Enum.map(fn line -> parse_line(line) end)
+    Enum.map(lines, &parse_line/1)
   end
 
   defp parse_line("acc = " <> assignment) do
