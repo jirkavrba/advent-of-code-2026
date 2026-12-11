@@ -15,3 +15,4 @@ My solution to AoC 2026, this year I decided to use Elixir (without Livebook)
 | Day 09 | ⭐     | ⭐     |
 | Day 10 | ⭐     |        |
 | Day 11 | ⭐     | ⭐     |
+| Day 12 |        |        |
