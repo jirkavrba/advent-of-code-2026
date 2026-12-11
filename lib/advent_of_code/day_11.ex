@@ -1,14 +1,92 @@
 defmodule AdventOfCode.Day11 do
-  def part_1(input) when is_list(input) do
+  # Number.MIN_SAFE_INTEGER
+  @min_int -9_007_199_254_740_991
+
+  # Number.MAX_SAFE_INTEGER
+  @max_int 9_007_199_254_740_991
+
+  def part_1(input, start \\ 2026) when is_list(input) do
     input
     |> parse_lines()
-    |> evaluate(2026)
+    |> evaluate_from(start)
   end
 
-  defp evaluate(instructions, initial_value) when is_list(instructions) and is_integer(initial_value) do
-    Enum.reduce(instructions, initial_value, fn {instruction, condition}, acc -> evaluate_instruction(acc, instruction, condition) end)
+  def part_2(input, target \\ 2026) when is_list(input) do
+    input
+    |> parse_lines()
+    |> reverse_instructions()
+    |> find_numbers_that_evaluate_to(target)
   end
 
+  defp reverse_instructions(instructions) when is_list(instructions) do
+    instructions
+    |> Enum.map(fn instruction -> reverse_instruction(instruction) end)
+    |> Enum.reverse()
+  end
+
+  defp reverse_instruction({{:+, :acc, value}, condition}), do: {{:-, :acc, value}, condition}
+  defp reverse_instruction({{:+, value, :acc}, condition}), do: {{:-, :acc, value}, condition}
+  defp reverse_instruction({{:-, :acc, value}, condition}), do: {{:+, :acc, value}, condition}
+  defp reverse_instruction({reflection, condition}), do: {reflection, condition}
+
+  defp find_numbers_that_evaluate_to(reversed_instructions, target) when is_list(reversed_instructions) and is_integer(target) do
+    reversed_instructions
+    |> Enum.reduce([target..target], fn instruction, ranges ->
+      ranges
+      |> Enum.flat_map(fn range -> find_valid_candidates(range, instruction) end)
+      |> merge_ranges()
+    end)
+    |> Enum.map(fn range -> Range.size(range) end)
+    |> Enum.sum()
+  end
+
+  defp find_valid_candidates(range, {expression, :unconditional}), do: [evaluate_range(range, expression)]
+
+  defp find_valid_candidates(range, {expression, condition}) do
+    evaluated_candidate = evaluate_range(range, expression)
+    skipped_candidate = range
+
+    {taken_range, skipped_range} =
+      case condition do
+        {:gt, threshold} -> {(threshold + 1)..@max_int, @min_int..threshold}
+        {:lt, threshold} -> {@min_int..(threshold - 1), threshold..@max_int}
+      end
+
+    clamp_interval(evaluated_candidate, taken_range) ++ clamp_interval(skipped_candidate, skipped_range)
+  end
+
+  defp evaluate_range(%Range{first: first, last: last}, expression) do
+    a = evaluate_instruction(first, expression)
+    b = evaluate_instruction(last, expression)
+
+    min(a, b)..max(a, b)
+  end
+
+  defp clamp_interval(%Range{first: first, last: last}, %Range{first: limit_min, last: limit_max}) do
+    new_first = max(first, limit_min)
+    new_last = min(last, limit_max)
+
+    if new_first <= new_last,
+      do: [new_first..new_last],
+      else: []
+  end
+
+  defp merge_ranges(ranges) do
+    ranges
+    |> Enum.sort_by(fn range -> range.first end)
+    |> Enum.reduce([], fn
+      range, [current | rest] when range.first <= current.last + 1 -> [current.first..max(current.last, range.last) | rest]
+      range, current -> [range | current]
+    end)
+  end
+
+  defp evaluate_from(instructions, initial_value) when is_list(instructions) and is_integer(initial_value) do
+    Enum.reduce(instructions, initial_value, fn {instruction, condition}, acc ->
+      evaluate_instruction(acc, instruction, condition)
+    end)
+  end
+
+  defp evaluate_instruction(acc, expression, condition \\ :unconditional)
   defp evaluate_instruction(acc, {:+, value, :acc}, :unconditional), do: acc + value
   defp evaluate_instruction(acc, {:+, :acc, value}, :unconditional), do: acc + value
   defp evaluate_instruction(acc, {:-, :acc, value}, :unconditional), do: acc - value
@@ -33,7 +111,7 @@ defmodule AdventOfCode.Day11 do
     end
   end
 
-  defp parse_expression(expression, condition \\ "") when is_binary(expression) when is_binary(condition) do
+  defp parse_expression(expression, condition \\ "") when is_binary(expression) and is_binary(condition) do
     expression_parts = String.split(expression, " ")
 
     evaluation =
